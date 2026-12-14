@@ -2,6 +2,12 @@
 
 All notable changes to `uk-due-diligence-mcp` are documented here, starting with 1.7.0. Earlier releases are described in their GitHub release notes.
 
+## [Unreleased]
+
+### Fixed
+
+- `search` returns Gazette **corporate** insolvency notices only. Its Gazette leg sent no category filter, so a name or keyword query could return personal-insolvency notices (category 25: bankruptcy orders and related notices) of any age, bypassing the opt-in tools, 15-month window and historical-record label that `PRIVACY.md` describes. It now asks the feed for category 24 and drops any entry whose code is not a known corporate code, as `gazette_insolvency` does.
+
 ## [1.10.0] — 2026-11-24
 
 ### Breaking

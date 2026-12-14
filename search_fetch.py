@@ -31,7 +31,7 @@ from mcpfleet_obs import parse_error_payload, raise_tool_error
 from companies_house import _fetch_company_profile, _normalise_company_number
 from charity import _fetch_charity_profile, _search_charities
 from disqualified import _fetch_disqualified_profile
-from gazette import _fetch_gazette_notice
+from gazette import ALL_CORPORATE_INSOLVENCY_CODES, _fetch_gazette_notice
 
 
 # ---------------------------------------------------------------------------
@@ -77,10 +77,16 @@ async def _disqualified_ids(query: str) -> list[str]:
 
 
 async def _gazette_ids(query: str) -> list[str]:
+    # Corporate insolvency only, as in gazette_insolvency. Personal insolvency
+    # (category 25: bankruptcy orders, IVAs, sequestrations) is personal data
+    # outside the Gazette's licence and is reachable only through the opt-in
+    # tools in #84/#85, with their 15-month window and historical-record label
+    # (PRIVACY.md). The category filter is asked of the feed and enforced here,
+    # so a feed that ignores it still cannot put a personal notice in `ids`.
     async with gazette_client() as client:
         resp = await _request_with_retry(
             client, "GET", "/insolvency/notice/data.json",
-            params={"text": query, "results-page-size": 5},
+            params={"text": query, "categorycode": 24, "results-page-size": 5},
         )
     raw = _json_or_error(resp)
     entries = raw.get("entry", []) if isinstance(raw, dict) else []
@@ -88,6 +94,10 @@ async def _gazette_ids(query: str) -> list[str]:
         entries = [entries]
     ids = []
     for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if str(entry.get("f:notice-code", "")) not in ALL_CORPORATE_INSOLVENCY_CODES:
+            continue
         notice_uri = entry.get("id", "")
         if notice_uri:
             numeric_id = notice_uri.rstrip("/").split("/")[-1]
@@ -159,7 +169,8 @@ def register_tools(mcp: FastMCP) -> None:
         """Search across all UK due diligence registers simultaneously.
 
         Searches Companies House, Charity Commission, disqualified directors,
-        and Gazette insolvency notices in parallel. Returns a list of result
+        and Gazette corporate insolvency notices in parallel. Personal
+        insolvency notices (bankruptcy, IVAs, sequestrations) are not searched. Returns a list of result
         IDs — use fetch with each ID to retrieve the full record.
 
         `registers_searched` names the registers that actually answered and
