@@ -2,6 +2,13 @@
 
 All notable changes to `uk-due-diligence-mcp` are documented here, starting with 1.7.0. Earlier releases are described in their GitHub release notes.
 
+## [Unreleased]
+
+### Fixed
+
+- `company_filing_history` refuses an unknown `category` value as a `validation` error, naming the closest known category, and sends no request. Companies House answers an unknown category with an empty page, so a typo such as `insolvencies` used to report zero filings for a company in liquidation (Carillion: 0, against 61 under `insolvency`). Values are trimmed, lower-cased and de-duplicated before they are sent. `liquidation`, which is in Companies House's published list but matches nothing in practice, is still accepted and now carries a note pointing to `insolvency`.
+- `land_title_search` sends the postcode in HM Land Registry's canonical form (outward code, one space, inward code) whatever the input's case or spacing. `E149GE`, `e14 9ge` or a tab between the halves used to return no transactions for a postcode with sales.
+
 ## [1.10.1] — 2026-12-14
 
 ### Fixed

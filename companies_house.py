@@ -17,6 +17,7 @@ company_number-keyed fetch helpers below):
 
 from __future__ import annotations
 
+import difflib
 import logging
 import re
 from typing import Annotated, Any, Literal
@@ -736,6 +737,84 @@ async def _fetch_company_charges(company_number: str) -> CompanyChargesResult:
 # in liquidation 323) and well below a long-lived PLC's (Tesco: 8,367).
 LARGE_FILING_HISTORY_THRESHOLD = 500
 
+# Filing-history categories accepted by company_filing_history's category=.
+# Companies House answers an unknown category with HTTP 200 and total_count 0,
+# indistinguishable from a real empty slice, so an unlisted value is refused
+# before any request (data-quality review 2026-12-14, F2). Sources:
+#   - the published filingHistoryItem.category enum (filingHistory.json in the
+#     CH API specification): accounts, address, annual-return, capital,
+#     change-of-name, incorporation, liquidation, miscellaneous, mortgage,
+#     officers, resolution;
+#   - values CH emits that the enum omits, observed live on filings
+#     (Carillion 03782379: insolvency, confirmation-statement,
+#     change-of-constitution) or reported on the CH developer forum
+#     (persons-with-significant-control, document-replacement);
+#   - gazette, already advertised in this tool's description (GAZ1/GAZ2
+#     strike-off notices on dissolved companies).
+# The enum is known to be incomplete, so a value CH adds later is refused
+# until it is added here: a loud validation error, never a false empty.
+FILING_HISTORY_CATEGORIES = frozenset({
+    "accounts",
+    "address",
+    "annual-return",
+    "capital",
+    "change-of-constitution",
+    "change-of-name",
+    "confirmation-statement",
+    "document-replacement",
+    "gazette",
+    "incorporation",
+    "insolvency",
+    "liquidation",
+    "miscellaneous",
+    "mortgage",
+    "officers",
+    "persons-with-significant-control",
+    "resolution",
+})
+
+
+def _normalise_filing_category(category: str | None) -> str | None:
+    """Canonicalise a comma-separated filing category filter, or raise.
+
+    Trims, lower-cases and de-duplicates each value (keeping order). Any value
+    not in FILING_HISTORY_CATEGORIES, or a list with no values, is a
+    `validation` error naming the closest known category.
+    """
+    if category is None:
+        return None
+    values: list[str] = []
+    for part in category.split(","):
+        value = part.strip().lower()
+        if value and value not in values:
+            values.append(value)
+    unknown = [v for v in values if v not in FILING_HISTORY_CATEGORIES]
+    if not values or unknown:
+        hints = []
+        for value in unknown:
+            close = difflib.get_close_matches(value, FILING_HISTORY_CATEGORIES, n=1)
+            if close:
+                hints.append(f"{value!r} -> did you mean {close[0]!r}?")
+        what = (
+            f"unknown filing category {', '.join(repr(v) for v in unknown)}"
+            if unknown
+            else "no filing category given"
+        )
+        raise_tool_error(
+            "validation",
+            is_retryable=False,
+            attempted="normalise company_filing_history category",
+            description=(
+                f"{what} in category={category!r}. "
+                + (" ".join(hints) + " " if hints else "")
+                + "Companies House returns an empty result for an unknown category, "
+                "so it is refused rather than reported as zero filings. Known "
+                f"categories: {', '.join(sorted(FILING_HISTORY_CATEGORIES))}. "
+                "Omit category for all filings."
+            ),
+        )
+    return ",".join(values)
+
 
 def _map_filing(raw: dict[str, Any]) -> CompanyFiling:
     return CompanyFiling(
@@ -788,6 +867,7 @@ async def _fetch_company_filing_history(
     start_index >= total_count (caller paged past the end, legitimately
     empty, not an error).
     """
+    category = _normalise_filing_category(category)
     attempted = f"GET /company/{company_number}/filing-history"
     params: dict[str, Any] = {"items_per_page": items_per_page, "start_index": start_index}
     if category:
@@ -849,6 +929,14 @@ async def _fetch_company_filing_history(
         note = (
             f"{total_count} filings — consider narrowing with category= "
             f"(e.g. 'mortgage', 'officers', 'insolvency', 'accounts') to reduce response size."
+        )
+    elif category is not None and "liquidation" in category.split(","):
+        # Published in CH's enum, but liquidation and administration filings
+        # are categorised 'insolvency' (live: Carillion 0 vs 61).
+        note = (
+            "Companies House files liquidation and administration documents under "
+            "category 'insolvency', not 'liquidation'. Use category='insolvency' "
+            "before concluding there are no such filings."
         )
 
     return CompanyFilingHistoryResult(
@@ -1065,7 +1153,7 @@ def register_tools(mcp: FastMCP) -> None:
     )
     async def company_filing_history(
         company_number: Annotated[str, Field(description="Companies House company number (8 digits, e.g. '03782379'). Returned by company_search.", min_length=1, max_length=10)],
-        category: Annotated[str | None, Field(description="Filter by CH filing category — comma-separated for multiple, e.g. 'mortgage' or 'mortgage,officers'. Omit for all categories. Common values: accounts, confirmation-statement, officers, address, capital, mortgage, persons-with-significant-control, incorporation, insolvency, resolution, annual-return, change-of-name, change-of-constitution, gazette, miscellaneous.", max_length=200)] = None,
+        category: Annotated[str | None, Field(description="Filter by CH filing category — comma-separated for multiple, e.g. 'mortgage' or 'mortgage,officers'. Omit for all categories. Accepted values: accounts, address, annual-return, capital, change-of-constitution, change-of-name, confirmation-statement, document-replacement, gazette, incorporation, insolvency, liquidation, miscellaneous, mortgage, officers, persons-with-significant-control, resolution. Any other value is rejected as a validation error, because Companies House answers an unknown category with an empty result. Liquidation and administration filings are under 'insolvency'.", max_length=200)] = None,
         items_per_page: Annotated[int, Field(description="Results per page (Companies House caps at 100 regardless of a higher value). Default 100.", ge=1, le=100)] = 100,
         start_index: Annotated[int, Field(description="Pagination offset. Default 0. Re-call with start_index=start_index+returned while has_more is true.", ge=0)] = 0,
     ) -> CompanyFilingHistoryResult:

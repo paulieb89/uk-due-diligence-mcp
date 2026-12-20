@@ -11,6 +11,7 @@ Land Register of Scotland and Land & Property Services NI are separate.
 
 from __future__ import annotations
 
+import re
 import urllib.parse
 from typing import Annotated
 
@@ -53,13 +54,22 @@ LIMIT 10
 """
 
 
+# Outward code (area, district, optional sub-district letter), optional
+# whitespace, inward code (sector digit + 2-letter unit).
+_POSTCODE_RE = re.compile(r"\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b")
+
+
 def _extract_postcode(text: str) -> str | None:
-    """Try to extract a postcode from a free-text address."""
-    import re
-    # UK postcode regex
-    pattern = r"\b[A-Z]{1,2}\d{1,2}[A-Z]?\s*\d[A-Z]{2}\b"
-    match = re.search(pattern, text.upper())
-    return match.group(0).replace(" ", " ").strip() if match else None
+    """Extract a UK postcode from free text in HMLR's canonical form.
+
+    Price Paid stores postcodes as outward code, one space, inward code
+    ("E14 9GE"), and the SPARQL query matches that string exactly, so any
+    other spacing or case matched nothing and read as "no recorded sales"
+    (data-quality review 2026-12-14, F3). Case, missing spaces, repeated
+    spaces and tabs are all canonicalised here.
+    """
+    match = _POSTCODE_RE.search(text.upper())
+    return f"{match.group(1)} {match.group(2)}" if match else None
 
 
 # ---------------------------------------------------------------------------
