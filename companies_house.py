@@ -60,15 +60,38 @@ HIGH_APPOINTMENT_COUNT = 10  # Directors with >= this many active appointments f
 
 # Jurisdictions within the UK that are NOT considered overseas for PSC
 # beneficial-ownership analysis.
-UK_JURISDICTIONS = {
-    "",
-    "ENGLAND AND WALES",
-    "SCOTLAND",
-    "NORTHERN IRELAND",
-    "WALES",
-    "ENGLAND",
-    "UNITED KINGDOM",
-}
+# PSC identification.country_registered is free text. A value is UK when
+# every word is a UK place word or register filler and at least one is a
+# place, e.g. "England And Wales", "UK", "Great Britain", "England, United
+# Kingdom", "Registrar Of Companies For England And Wales". "IRELAND" counts
+# only after "NORTHERN"; words such as NEW, SOUTH, STATES or JERSEY make the
+# value non-UK, so New South Wales, United States and the Crown Dependencies
+# are overseas. A value with filler words only ("Register Of Companies") has
+# no place and is unknown. (Data-quality review 2026-12-14, F5.)
+_UK_PLACE_WORDS = frozenset({
+    "UK", "GB", "UNITED", "KINGDOM", "GREAT", "BRITAIN",
+    "ENGLAND", "WALES", "SCOTLAND", "NORTHERN", "IRELAND",
+})
+_UK_FILLER_WORDS = frozenset({"AND", "OF", "THE", "FOR", "REGISTRAR", "REGISTER", "COMPANIES", "HOUSE"})
+
+
+def _psc_jurisdiction(country_registered: Any) -> Literal["uk", "overseas", "unknown"]:
+    """Classify a corporate PSC's country_registered as uk, overseas or unknown."""
+    text = re.sub(r"[^A-Z ]+", " ", str(country_registered or "").upper().replace("&", " AND ").replace(".", ""))
+    words = text.split()
+    if not words:
+        return "unknown"
+    if "COMPANIES" in words and "HOUSE" in words:
+        return "uk"
+    places = 0
+    for i, word in enumerate(words):
+        if word == "IRELAND" and (i == 0 or words[i - 1] != "NORTHERN"):
+            return "overseas"
+        if word in _UK_PLACE_WORDS:
+            places += 1
+        elif word not in _UK_FILLER_WORDS:
+            return "overseas"
+    return "uk" if places else "unknown"
 
 # Charge statuses that represent a live, not-fully-discharged security
 # interest. Explicit set rather than "!= fully-satisfied", so an
@@ -492,6 +515,7 @@ async def _fetch_company_psc(company_number: str) -> CompanyPSCResult:
 
     psc_entries: list[CompanyPSCEntry] = []
     overseas_flag = 0
+    jurisdiction_unknown = 0
     for raw in raw_items:
         natures = _truncate_natures(list(raw.get("natures_of_control") or []), 300)
         entry = CompanyPSCEntry(
@@ -508,18 +532,21 @@ async def _fetch_company_psc(company_number: str) -> CompanyPSCResult:
         )
         psc_entries.append(entry)
 
+        # Active corporate PSCs only. country_registered is read first, then
+        # place_registered (also a place, e.g. "Companies House" or "England
+        # & Wales" in live records). legal_authority names a statute
+        # ("Companies Act 2006"), so it is never read as a jurisdiction.
         if entry.kind in (
             "corporate-entity-person-with-significant-control",
             "legal-person-person-with-significant-control",
-        ):
-            jurisdiction = (
-                entry.identification.get("country_registered")
-                or entry.identification.get("legal_authority")
-                or ""
-            )
-            normalised = " ".join(str(jurisdiction).upper().replace("&", "AND").split())
-            if normalised and normalised not in UK_JURISDICTIONS:
+        ) and not (entry.ceased_on or raw.get("ceased")):
+            jurisdiction = _psc_jurisdiction(entry.identification.get("country_registered"))
+            if jurisdiction == "unknown":
+                jurisdiction = _psc_jurisdiction(entry.identification.get("place_registered"))
+            if jurisdiction == "overseas":
                 overseas_flag += 1
+            elif jurisdiction == "unknown":
+                jurisdiction_unknown += 1
 
     note = None
     if total == 0:
@@ -535,6 +562,7 @@ async def _fetch_company_psc(company_number: str) -> CompanyPSCResult:
         company_number=company_number,
         total=total,
         overseas_corporate_psc_flag=overseas_flag,
+        corporate_psc_jurisdiction_unknown=jurisdiction_unknown,
         psc=psc_entries,
         note=note,
     )
@@ -988,8 +1016,11 @@ def register_tools(mcp: FastMCP) -> None:
 
         Returns PSC entries with natures of control, nationality, and
         country of residence. Flags overseas corporate PSC entries as a
-        beneficial ownership risk signal. Returns an explanatory note for
-        widely-held PLCs with no registrable PSC.
+        beneficial ownership risk signal: overseas_corporate_psc_flag counts
+        active corporate PSCs registered outside the UK, and
+        corporate_psc_jurisdiction_unknown counts those whose registration
+        country is missing, which are unresolved rather than UK. Returns an
+        explanatory note for widely-held PLCs with no registrable PSC.
         """
         return await _fetch_company_psc(_normalise_company_number(company_number))
 

@@ -463,8 +463,24 @@ class CompanyPSCResult(BaseModel):
     overseas_corporate_psc_flag: int = Field(
         0,
         description=(
-            "Number of corporate PSCs registered outside the UK. Non-zero "
-            "values indicate an offshore beneficial ownership chain."
+            "Number of active (not ceased) corporate or legal-person PSCs whose "
+            "country_registered is outside the UK, including the Crown "
+            "Dependencies (place_registered is read when country_registered "
+            "is missing). Non-zero values indicate an offshore link in the "
+            "ownership chain. A PSC with no usable country_registered is not "
+            "counted here: see corporate_psc_jurisdiction_unknown. 0 is only a "
+            "negative when that field is also 0."
+        ),
+    )
+    corporate_psc_jurisdiction_unknown: int = Field(
+        0,
+        description=(
+            "Number of active corporate or legal-person PSCs whose "
+            "country_registered and place_registered are missing or name no "
+            "place, so the overseas "
+            "check could not classify them. Unknown, not UK: read "
+            "identification on those entries before relying on "
+            "overseas_corporate_psc_flag being 0."
         ),
     )
     psc: list[CompanyPSCEntry] = Field(

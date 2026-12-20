@@ -2,6 +2,16 @@
 
 All notable changes to `uk-due-diligence-mcp` are documented here, starting with 1.7.0. Earlier releases are described in their GitHub release notes.
 
+## [Unreleased]
+
+### Added
+
+- `company_psc`: new `corporate_psc_jurisdiction_unknown` field counts active corporate PSCs whose registration country is missing or names no place. They used to be counted as offshore or silently passed over; they are now reported as unresolved.
+
+### Fixed
+
+- `company_psc` `overseas_corporate_psc_flag` no longer flags ordinary UK groups. It counts active PSCs only (a parent that ceased in 2015 no longer flags), reads `country_registered` then `place_registered` and never `legal_authority` (a statute such as "Companies Act 2006", not a place), and recognises UK spellings such as "Great Britain", "UK" and "England, United Kingdom". Crown Dependencies, Ireland and look-alikes such as New South Wales and United States still count as overseas. The review fixture that gave 3 now gives 0.
+
 ## [1.10.1] — 2026-12-14
 
 ### Fixed
