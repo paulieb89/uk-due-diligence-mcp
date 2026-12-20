@@ -271,9 +271,9 @@ class CompanyOfficer(BaseModel):
     appointment_count: int | None = Field(
         None,
         description=(
-            "Total number of other active appointments held by this officer, or null "
-            "if unavailable. The Companies House officer list endpoint does not include "
-            "this count; a separate per-officer call is required to populate it."
+            "Not computed: always null. The Companies House officer list endpoint "
+            "does not include this count and no per-officer call is made. Use "
+            "officer_appointments with officer_id for the officer's appointments."
         ),
     )
     address: dict[str, Any] = Field(
@@ -302,9 +302,9 @@ class CompanyOfficersResult(BaseModel):
     high_appointment_count_flag: int | None = Field(
         None,
         description=(
-            "Number of active officers with 10+ total appointments, or null "
-            "if appointment counts were not fetched. Non-zero values are a "
-            "nominee/phoenix director risk signal."
+            "Not computed: always null, because appointment counts are not "
+            "fetched. Null is not a negative: it says nothing about nominee or "
+            "phoenix directors. Use officer_appointments per officer to check."
         ),
     )
     officers: list[CompanyOfficer] = Field(

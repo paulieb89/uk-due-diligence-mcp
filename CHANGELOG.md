@@ -2,6 +2,16 @@
 
 All notable changes to `uk-due-diligence-mcp` are documented here, starting with 1.7.0. Earlier releases are described in their GitHub release notes.
 
+## [Unreleased]
+
+### Changed
+
+- Agent-facing descriptions no longer invite a clearance or identity reading the data cannot support:
+  - `sanctions_screen` drops the claim that entity legal names "match reliably". It now states that suffix variants (LIMITED vs LTD), word order and extra words miss for entities too ("Rosneft Oil Company" misses the UK listing that "Rosneft" finds), that ownership and control (the 50% rule) are not screened, and that person hits carry no date of birth.
+  - `disqualified_search` is described as a name search, not a ban check. No match is not evidence that a person was never disqualified, because expired orders drop off the register.
+  - `officer_appointments` covers the history under one officer ID. One person can hold more than one officer ID.
+  - `company_officers` says `appointment_count` and `high_appointment_count_flag` are not computed (always null), and that null is not a negative.
+
 ## [1.10.1] — 2026-12-14
 
 ### Fixed

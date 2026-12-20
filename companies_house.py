@@ -1009,15 +1009,22 @@ def register_tools(mcp: FastMCP) -> None:
     async def officer_appointments(
         officer_id: Annotated[str, Field(description="Companies House officer ID. Returned as officer_id on entries from company_officers.", min_length=1, max_length=100)],
     ) -> OfficerAppointmentsResult:
-        """Fetch a person's full company appointment history by officer ID.
+        """Fetch the company appointment history recorded under one Companies House officer ID.
 
-        Returns every appointment — current and historic — with each
+        Returns every appointment under this officer ID — current and historic — with each
         company's number, name, status, role, and appointment/resignation
         dates. Use company_officers first to find an officer_id, then this
         tool to discover other companies that person has been a director
         or secretary of, including dissolved or insolvent ones not
         mentioned anywhere else. Always returns full history; there is no
         current-only filter, since historical discovery is the point.
+
+        One person can be held under more than one officer ID (for example
+        when their name or address was entered differently on different
+        appointments), so this is the history for this ID, not necessarily
+        the person's whole history. Compare the officer IDs that
+        company_officers returns on other companies before concluding a
+        person has no other appointments.
         """
         return await _fetch_officer_appointments(officer_id)
 
@@ -1127,7 +1134,8 @@ def register_resources(mcp: FastMCP) -> None:
         description=(
             "Active officers for a Companies House company number. Each officer "
             "carries an officer_id — pass it to officer_appointments to discover "
-            "that person's full company history."
+            "the company history recorded under that officer ID (one person can "
+            "have more than one officer ID)."
         ),
         mime_type="application/json",
     )
@@ -1152,7 +1160,7 @@ def register_resources(mcp: FastMCP) -> None:
         "officer://{officer_id}/appointments",
         name="officer_appointments",
         description=(
-            "Full appointment history for a Companies House officer ID: every "
+            "Appointment history recorded under one Companies House officer ID: every "
             "company they've been a director/secretary of, current and historic, "
             "with company status, role, and dates."
         ),

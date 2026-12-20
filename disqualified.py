@@ -59,9 +59,14 @@ def register_tools(mcp: FastMCP) -> None:
         items_per_page: Annotated[int, Field(description="Results per page (max 100). Default 20.", ge=1, le=100)] = 20,
         start_index: Annotated[int, Field(description="Pagination offset (0-based). Default 0.", ge=0, le=10000)] = 0,
     ) -> DisqualifiedSearchResult:
-        """Check whether a named individual is banned from acting as a UK company director.
+        """Search the Companies House register of disqualified directors by a person's name.
 
         Use this tool when asked to check disqualified, banned, or barred directors.
+        A match is by name only, so confirm identity with the date of birth on
+        the result. No match is not evidence that the person was never
+        disqualified: the register lists current orders and undertakings, and
+        expired ones drop off it; a different spelling or a name change also
+        misses.
         Query must be an individual's name (e.g. "Richard Howson") — NOT a company
         name, which always returns zero results.
 
