@@ -93,7 +93,7 @@ mcp = FastMCP(
         "other entities and notices; use the companion tools (company_profile, company_officers, "
         "company_psc, charity_profile, disqualified_profile, gazette_notice) to fetch full "
         "records. company_officers exposes officer_id on each officer, which can be passed to "
-        "officer_appointments to discover that person's full company history, including "
+        "officer_appointments to discover the company history recorded under that officer ID, including "
         "dissolved or insolvent companies not named anywhere else. company_charges gives the "
         "detailed secured-charge history behind company_profile.has_charges — use it when the "
         "specific charges matter, not just whether any exist. company_filing_history returns "

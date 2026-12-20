@@ -15,9 +15,9 @@ streamed to a temp file and parsed incrementally (never held whole in memory) in
 compact tuple index; the raw files are discarded.
 
 Matching is deterministic: normalise (upper-case, strip accents/punctuation, collapse
-whitespace) then exact-match on primary names AND aliases. Entity/company legal names
-match reliably; person names with transliteration variants may not. An empty result is
-a screening aid, not a compliance clearance.
+whitespace) then exact-match on primary names AND aliases. Any other spelling misses:
+legal-suffix variants (LIMITED vs LTD, JSC, PJSC), word order, extra words and
+transliteration. An empty result is a screening aid, not a compliance clearance.
 """
 
 from __future__ import annotations
@@ -674,11 +674,20 @@ def register_tools(mcp: FastMCP) -> None:
         appears on a sanctions list.
 
         MATCHING is deterministic: normalised exact + alias match (case-, accent-
-        and punctuation-insensitive). A company/entity legal name matches reliably;
-        PERSON names with transliteration variants may not (e.g. 'Mohammed' vs
-        'Muhamad'). An empty result is therefore NOT a guarantee of clearance, and a
-        hit on a common name may be a false positive to disambiguate. This is a
-        screening aid, not a compliance determination.
+        and punctuation-insensitive). The whole name must equal a listed name or
+        alias, so variants miss for entities as well as people: a legal suffix
+        (a Companies House 'LIMITED' against a listed 'LTD', 'JSC' or 'PJSC'),
+        word order ('Ivan Petrovich Ivanov' against 'IVANOV Ivan Petrovich'),
+        extra words ('Rosneft Oil Company' misses the UK listing that 'Rosneft'
+        finds) and transliteration ('Mohammed' vs 'Muhamad'). Screen the short
+        name and known variants too. Ownership and control are not screened: a
+        company owned or controlled by a listed party (the 50% rule) is not
+        flagged unless it is listed itself. Hits carry no date of birth or
+        nationality, so a person hit must be checked against the list entry
+        before it is treated as the same person. An empty result is therefore
+        NOT a guarantee of clearance, and a hit on a common name may be a false
+        positive to disambiguate. This is a screening aid, not a compliance
+        determination.
 
         `lists_screened` reports which of OFSI/OFAC/EU/UN were screened;
         `lists_unavailable` names those that were not. Each list is refreshed on

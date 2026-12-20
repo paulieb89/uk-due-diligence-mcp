@@ -15,7 +15,7 @@ Companies House REST API (`CH_API_KEY`). Company numbers are 8 characters; short
 | `company_profile` | Get Company Profile | Fetch the full Companies House profile for a company number. |
 | `company_officers` | Get Company Officers | Fetch officers for a Companies House company number. |
 | `company_psc` | Get Persons with Significant Control | Fetch Persons with Significant Control (beneficial ownership) for a company. |
-| `officer_appointments` | Get Officer Appointment History | Fetch a person's full company appointment history by officer ID. |
+| `officer_appointments` | Get Officer Appointment History | Fetch the company appointment history recorded under one Companies House officer ID. |
 | `company_charges` | Get Company Charges | Fetch the complete Companies House charge history for a company. |
 | `company_filing_history` | Get Company Filing History | Fetch one page of a company's Companies House filing chronology. |
 | `company_filing_document` | Get Companies House Filing Document | Resolve a filing's document_metadata link to its authoritative source document. |
@@ -27,7 +27,7 @@ Companies House REST API (`CH_API_KEY`). Company numbers are 8 characters; short
 | `company://{company_number}/profile` | company_profile | Full Companies House profile for a company number: status, address, SIC codes, filing compliance (overdue flags), and active-charges flag. |
 | `company://{company_number}/officers` | company_officers | Active officers for a Companies House company number. |
 | `company://{company_number}/psc` | company_psc | Persons with Significant Control (beneficial ownership) for a company. |
-| `officer://{officer_id}/appointments` | officer_appointments | Full appointment history for a Companies House officer ID: every company they've been a director/secretary of, current and historic, with company status, role, and dates. |
+| `officer://{officer_id}/appointments` | officer_appointments | Appointment history recorded under one Companies House officer ID: every company they've been a director/secretary of, current and historic, with company status, role, and dates. |
 | `company://{company_number}/charges` | company_charges | Complete Companies House charge history for a company number: every registered charge, current and historic, with status, dates, secured parties, and what each charge covers. |
 | `company://{company_number}/filing-history` | company_filing_history | First page (up to 100) of a Companies House company's filing chronology, unfiltered. |
 | `company-document://{document_id}{?mime_type}` | company_filing_document_content | The authoritative binary content of a Companies House filed document (PDF in every case observed live). |
@@ -38,7 +38,7 @@ Companies House REST API (`CH_API_KEY`). Company numbers are 8 characters; short
 <!-- BEGIN GENERATED: tools prefix=disqualified_ -->
 | Tool | Title | Summary |
 |---|---|---|
-| `disqualified_search` | Search Disqualified Directors | Check whether a named individual is banned from acting as a UK company director. |
+| `disqualified_search` | Search Disqualified Directors | Search the Companies House register of disqualified directors by a person's name. |
 | `disqualified_profile` | Get Disqualified Director Profile | Fetch the full disqualification record for a director by officer ID. |
 <!-- END GENERATED -->
 
