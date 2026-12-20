@@ -190,6 +190,7 @@ Screen "Acme Trading Ltd" and its officers against sanctions lists.
 Things worth knowing before trusting output:
 
 - **`land_title_search` returns Price Paid transactions, not ownership.** It does not return current proprietor/title data — HMLR's Price Paid Index only records historic sale transactions.
+  Results are for the whole postcode, not the address, and show the newest 10 sales (`is_partial` says when there are more). `transaction_category` "Additional" marks repossessions and other non-market transfers. An empty result means no sale in Price Paid Data, not that the property has never sold.
 - **Sanctions screening is exact/alias matching, not compliance clearance.** A company/entity legal name matches reliably; person names with transliteration variants may not. An empty result is not a guarantee of clearance, and a hit on a common name may need disambiguation.
 - **`has_charges: null` means the check could not be confidently completed** — a charges-endpoint outage, or a charge with an unrecognized status. Treat it as unresolved, not as "no charges."
 - **`officer_appointments` returns historical relationships.** Companies House doesn't auto-resign a director when a company enters insolvency — check `company_status` on each appointment, not just `resigned_on`.

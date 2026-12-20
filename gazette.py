@@ -546,7 +546,10 @@ def register_tools(mcp: FastMCP) -> None:
         exceeds the entries on this and earlier pages), or when the count is
         unknown. The severity sort and max_notices cap apply within the page,
         so the most severe notices shown are the most severe on this page,
-        not across every match.
+        not across every match. is_partial covers feed pages only: it stays
+        false when max_notices or notice_type hid notices on this page, so
+        compare returned notices with upstream_total before reading the
+        result as every match.
 
         skipped_unrecognised counts entries on this page whose notice code is
         not a known corporate code, and unrecognised_codes lists those codes.
