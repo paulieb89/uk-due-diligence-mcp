@@ -1074,8 +1074,8 @@ def register_tools(mcp: FastMCP) -> None:
         Returns the raw source facts for each filing — transaction ID,
         form type/category, dates, and the description_values CH uses to
         render its own text — as delivered upstream, not interpreted into
-        DD conclusions. links.document_metadata on each filing is the
-        identifier a future document-retrieval tool would need; no
+        DD conclusions. Pass links.document_metadata on a filing to
+        company_filing_document to get the filed document itself; no
         document content is fetched here.
 
         Unlike company_officers/company_psc/company_charges, this does

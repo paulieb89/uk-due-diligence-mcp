@@ -1120,6 +1120,16 @@ class LandTitleTransaction(BaseModel):
         None,
         description="Tenure / estate type label (e.g. 'Freehold', 'Leasehold').",
     )
+    transaction_category: str | None = Field(
+        None,
+        description=(
+            "HMLR Price Paid category: 'Standard' (category A: a single "
+            "residential property sold for value) or 'Additional' (category B: repossessions, buy-to-let "
+            "purchases where identified, transfers to companies and other "
+            "non-market transfers, whose price may not reflect market value). "
+            "Null when HMLR gives none or an unrecognised value."
+        ),
+    )
 
 
 class LandTitleSearchResult(BaseModel):
@@ -1134,8 +1144,22 @@ class LandTitleSearchResult(BaseModel):
     total: int = Field(
         ...,
         description=(
-            "Number of Price Paid transactions returned. Capped at 10 by the "
-            "upstream SPARQL query."
+            "Number of Price Paid transactions returned, at most 10. Not the "
+            "number of sales at the postcode: see is_partial."
+        ),
+    )
+    is_partial: bool = Field(
+        False,
+        description=(
+            "True when the postcode has more than 10 recorded sales and only the "
+            "newest 10 are returned."
+        ),
+    )
+    coverage_note: str | None = Field(
+        None,
+        description=(
+            "What this data covers: source, England and Wales only, postcode-level "
+            "matching, publication lag, what an empty result means, and licence."
         ),
     )
     transactions: list[LandTitleTransaction] = Field(

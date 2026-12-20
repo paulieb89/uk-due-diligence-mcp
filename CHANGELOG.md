@@ -2,6 +2,17 @@
 
 All notable changes to `uk-due-diligence-mcp` are documented here, starting with 1.7.0. Earlier releases are described in their GitHub release notes.
 
+## [Unreleased]
+
+### Added
+
+- `land_title_search`: `is_partial` (true when the postcode has more than the 10 sales returned), `coverage_note` (source, England and Wales only, postcode-level matching, publication lag, what an empty result means, licence) and, per transaction, `transaction_category` ("Standard", or "Additional" for repossessions, buy-to-let purchases where identified and transfers to companies).
+
+### Fixed
+
+- `land_title_search` labels HMLR's other property type "Other" instead of "Otherpropertytype".
+- Tool descriptions (#114): `company_filing_history` names `company_filing_document` as the way to get a filing's document, and `gazette_insolvency` says `is_partial` ignores notices hidden by `max_notices` or `notice_type`.
+
 ## [1.10.1] — 2026-12-14
 
 ### Fixed
